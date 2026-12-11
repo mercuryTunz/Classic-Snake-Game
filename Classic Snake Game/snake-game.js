@@ -18,6 +18,18 @@ const resumeButton = document.querySelector("#resumeButton");
 const overlayRestartButton = document.querySelector("#overlayRestartButton");
 const restartButton = document.querySelector("#restartButton");
 const controlButtons = document.querySelectorAll("[data-direction]");
+const difficultySelect = document.querySelector("#difficulty");
+const skinSelect = document.querySelector("#skin");
+const startButton = document.querySelector("#startButton");
+const setupPanel = document.querySelector("#setupPanel");
+const confetti = document.querySelector("#confetti");
+const startMenu = document.querySelector("#startMenu");
+const gameOverOverlay = document.querySelector("#gameOverOverlay");
+const finalScore = document.querySelector("#finalScore");
+const controlsOverlay = document.querySelector("#controlsOverlay");
+const powerNotice = document.querySelector("#powerNotice");
+const powerNoticeText = document.querySelector("#powerNoticeText");
+const powerCountdown = document.querySelector("#powerCountdown");
 const HIGH_SCORE_KEY = "snake-high-score";
 const MUSIC_MUTED_KEY = "snake-music-muted";
 const MUSIC_NOTES = [261.63, 329.63, 392.0, 329.63, 293.66, 349.23, 392.0, 349.23];
@@ -32,6 +44,12 @@ let musicGainNode = null;
 let musicTimerId = null;
 let musicStep = 0;
 let isMusicMuted = loadMusicMuted();
+let activeTick = 150;
+let currentSkin = "blue";
+let controlsRead = false;
+let effectUntil = 0;
+let effectTimer = null;
+let activeEffect = null;
 
 function loadHighScore() {
   const storedValue = window.localStorage.getItem(HIGH_SCORE_KEY);
@@ -40,9 +58,7 @@ function loadHighScore() {
   return Number.isNaN(parsedValue) ? 0 : parsedValue;
 }
 
-function loadMusicMuted() {
-  return window.localStorage.getItem(MUSIC_MUTED_KEY) === "true";
-}
+function loadMusicMuted() { return false; }
 
 function syncHighScore(nextScore) {
   if (nextScore <= bestScore) {
@@ -55,6 +71,7 @@ function syncHighScore(nextScore) {
 }
 
 function renderBoard(state) {
+  document.documentElement.dataset.skin = currentSkin;
   const isMouthOpen = Date.now() < mouthOpenUntil;
   const snakeCells = new Set(
     state.snake.map(({ x, y }, index) => `${x},${y}:${index === 0 ? "head" : "body"}`)
@@ -80,6 +97,9 @@ function renderBoard(state) {
         cell.classList.add("food");
       } else if (state.bonusFood && state.bonusFood.x === x && state.bonusFood.y === y) {
         cell.classList.add("food", "bonus-food");
+      } else if (state.powerUp && state.powerUp.x === x && state.powerUp.y === y) {
+        cell.classList.add("power-food");
+        cell.style.animationDelay = `${-(Date.now() % 700)}ms`;
       }
 
       board.appendChild(cell);
@@ -91,13 +111,19 @@ function renderBoard(state) {
   highScore.textContent = String(bestScore);
   if (isNewRecord) {
     hasCelebratedRecord = true;
+    celebrateRecord();
   }
 
   const shouldCelebrateRecord = hasCelebratedRecord && state.score === bestScore && bestScore > 0;
   highScore.parentElement.classList.toggle("record-celebration", shouldCelebrateRecord);
   highScoreNote.textContent = shouldCelebrateRecord ? "New record!" : "";
   musicToggleButton.textContent = isMusicMuted ? "Unmute Music" : "Mute Music";
+  musicToggleButton.setAttribute("aria-pressed", String(isMusicMuted));
   pauseOverlay.classList.toggle("hidden", state.status !== "paused");
+  if (state.status === "game-over") {
+    finalScore.textContent = `You scored ${state.score} points.`;
+    gameOverOverlay.classList.remove("hidden");
+  }
   pauseButton.textContent = state.status === "paused" ? "Resume" : "Pause";
   pauseButton.disabled = state.status === "idle" || state.status === "game-over";
 
@@ -231,7 +257,15 @@ function toggleMusicMute() {
 
   if (isMusicMuted) {
     stopBackgroundMusic();
+    if (musicGainNode && audioContext) {
+      musicGainNode.gain.cancelScheduledValues(audioContext.currentTime);
+      musicGainNode.gain.setTargetAtTime(0, audioContext.currentTime, 0.015);
+    }
   } else {
+    if (musicGainNode && audioContext) {
+      musicGainNode.gain.cancelScheduledValues(audioContext.currentTime);
+      musicGainNode.gain.setTargetAtTime(0.04, audioContext.currentTime, 0.08);
+    }
     startBackgroundMusic();
   }
 
@@ -246,6 +280,21 @@ function startTimer() {
   timerId = window.setInterval(() => {
     const previousScore = gameState.score;
     gameState = stepGame(gameState);
+    if (gameState.effectUntil > Date.now() && gameState.effectUntil !== effectUntil) {
+      effectUntil = gameState.effectUntil;
+      activeEffect = gameState.effectType;
+      activatePowerEffect(activeEffect);
+      stopTimer();
+      activeTick = activeEffect === "slow" ? Math.round(baseTick() * 1.8) : activeEffect === "fast" ? Math.round(baseTick() * 0.55) : baseTick();
+      startTimer();
+    }
+    if (gameState.effectUntil <= Date.now() && activeEffect) {
+      activeEffect = null;
+      effectUntil = 0;
+      activeTick = baseTick();
+      stopTimer();
+      startTimer();
+    }
     if (gameState.score > previousScore) {
       mouthOpenUntil = Date.now() + 220;
       playEatSound();
@@ -256,12 +305,67 @@ function startTimer() {
         window.setTimeout(() => board.classList.remove("bonus-celebration"), 650);
       }
     }
+    if (gameState.shield) board.classList.add("shield-active");
+    else board.classList.remove("shield-active");
     renderBoard(gameState);
 
     if (gameState.status === "game-over") {
       stopTimer();
     }
-  }, TICK_MS);
+  }, activeTick);
+}
+
+function baseTick() {
+  return difficultySelect.value === "chill" ? 210 : difficultySelect.value === "speedy" ? 95 : TICK_MS;
+}
+
+function startGame() {
+  if (!controlsRead) {
+    controlsOverlay.classList.remove("hidden");
+    return;
+  }
+  handleFirstInteraction();
+  activeTick = difficultySelect.value === "chill" ? 210 : difficultySelect.value === "speedy" ? 95 : TICK_MS;
+  currentSkin = skinSelect.value;
+  setupPanel.classList.add("hidden");
+  startMenu.classList.add("hidden");
+  gameOverOverlay.classList.add("hidden");
+  restartGame();
+  gameState = { ...gameState, status: "running" };
+  renderBoard(gameState);
+  startTimer();
+}
+
+function activatePowerEffect(type) {
+  powerNoticeText.textContent = type === "shield"
+    ? "You got a purple berry! Temporary shield"
+    : type === "fast" ? "You got a green berry! Speed boost" : "You got a blue berry! Slow down";
+  powerNotice.classList.remove("hidden");
+  window.clearInterval(effectTimer);
+  effectTimer = window.setInterval(() => {
+    const seconds = Math.max(0, Math.ceil((effectUntil - Date.now()) / 1000));
+    powerCountdown.textContent = `${seconds} seconds remaining`;
+    if (seconds === 0) {
+      powerNotice.classList.add("hidden");
+      window.clearInterval(effectTimer);
+    }
+  }, 200);
+}
+
+skinSelect.addEventListener("change", () => {
+  currentSkin = skinSelect.value;
+  renderBoard(gameState);
+});
+
+function celebrateRecord() {
+  confetti.replaceChildren();
+  for (let i = 0; i < 36; i += 1) {
+    const piece = document.createElement("i");
+    piece.style.setProperty("--x", `${Math.random() * 100}%`);
+    piece.style.setProperty("--delay", `${Math.random() * 0.4}s`);
+    confetti.appendChild(piece);
+  }
+  window.setTimeout(() => confetti.replaceChildren(), 1800);
 }
 
 function pauseGame() {
@@ -307,10 +411,11 @@ function restartGame() {
   mouthOpenUntil = 0;
   renderBoard(gameState);
   board.focus();
+  gameOverOverlay.classList.add("hidden");
 }
 
 function handleDirection(direction) {
-  if (gameState.status === "paused" || gameState.status === "game-over") {
+  if (gameState.status === "paused" || gameState.status === "game-over" || gameState.status === "idle") {
     return;
   }
 
@@ -352,6 +457,18 @@ window.addEventListener("keydown", (event) => {
   handleDirection(direction);
 });
 
+startButton.addEventListener("click", startGame);
+document.querySelector("#menuPlayButton").addEventListener("click", () => {
+  handleFirstInteraction();
+  startMenu.classList.add("hidden");
+  setupPanel.classList.remove("hidden");
+});
+document.querySelector("#quickRestartButton").addEventListener("click", startGame);
+document.querySelector("#controlsButton").addEventListener("click", () => controlsOverlay.classList.remove("hidden"));
+document.querySelector("#closeControlsButton").addEventListener("click", () => {
+  controlsRead = true;
+  controlsOverlay.classList.add("hidden");
+});
 pauseButton.addEventListener("click", togglePause);
 musicToggleButton.addEventListener("click", toggleMusicMute);
 resumeButton.addEventListener("click", resumeGame);

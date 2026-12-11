@@ -29,14 +29,27 @@
 
       <div class="status-row">
         <p id="status">Use arrow keys or WASD to start.</p>
+        <p class="read-controls-notice">Read Controls before starting</p>
         <div class="action-buttons">
           <button id="musicToggleButton" type="button">Mute Music</button>
+          <button id="controlsButton" type="button">Controls</button>
           <button id="pauseButton" type="button">Pause</button>
           <button id="restartButton" type="button">Restart</button>
         </div>
       </div>
 
+      <section id="setupPanel" class="setup-panel" aria-label="Game setup">
+        <label class="select-card"><span class="select-label">Difficulty</span><span class="select-wrap"><select id="difficulty"><option value="chill">Chill</option><option value="normal" selected>Normal</option><option value="speedy">Speedy</option></select></span></label>
+        <label class="select-card"><span class="select-label">Worm color</span><span class="select-wrap"><select id="skin"><option value="blue">Ocean blue</option><option value="green">Mint green</option><option value="pink">Berry pink</option></select></span></label>
+        <button id="startButton" type="button">Play</button>
+      </section>
+
       <div class="board-shell">
+        <aside id="powerNotice" class="power-notice hidden" aria-live="assertive"><strong id="powerNoticeText"></strong><span id="powerCountdown"></span></aside>
+        <div id="confetti" class="confetti" aria-hidden="true"></div>
+        <section id="startMenu" class="game-overlay" aria-label="Start menu"><div class="overlay-card"><p class="eyebrow">A little arcade fun</p><h2>Ready, Snake?</h2><p>Choose your speed and color, then collect apples!</p><button id="menuPlayButton" type="button">Continue</button></div></section>
+        <section id="gameOverOverlay" class="game-overlay hidden" aria-live="assertive"><div class="overlay-card"><h2>Round over!</h2><p id="finalScore"></p><button id="quickRestartButton" type="button">Play again</button></div></section>
+        <section id="controlsOverlay" class="game-overlay hidden" aria-label="Controls guide"><div class="overlay-card"><h2>How to play</h2><p>Move: Arrow keys or W A S D</p><p>Pause or resume: P</p><p>Touch: use the direction buttons below the board</p><p>Apples: +1 point · Golden apples: +5 points</p><p>One power orb appears at a time: blue slows, purple shields, and green speeds you up for 10 seconds.</p><button id="closeControlsButton" type="button">Back to game</button></div></section>
         <section id="pauseOverlay" class="pause-overlay hidden" aria-live="polite">
           <div class="pause-panel">
             <p class="pause-label">Game Paused</p>

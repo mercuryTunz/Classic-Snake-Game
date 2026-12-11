@@ -37,6 +37,9 @@
       food: spawnFood(snake, GRID_SIZE, random),
       bonusFood: null,
       bonusTicks: 0,
+      powerUp: null,
+      powerUpTicks: 0,
+      shield: false,
       score: 0,
       status: "idle"
     };
@@ -67,6 +70,12 @@
     const head = state.snake[0];
     const nextHead = { x: head.x + vector.x, y: head.y + vector.y };
 
+    const effectActive = state.effectUntil > Date.now();
+    const shieldActive = effectActive && state.effectType === "shield";
+    if (shieldActive) {
+      nextHead.x = (nextHead.x + state.gridSize) % state.gridSize;
+      nextHead.y = (nextHead.y + state.gridSize) % state.gridSize;
+    }
     const hitsWall =
       nextHead.x < 0 ||
       nextHead.y < 0 ||
@@ -78,7 +87,7 @@
     const bodyToCheck = grows ? state.snake : state.snake.slice(0, -1);
     const hitsSelf = bodyToCheck.some((segment) => positionsMatch(segment, nextHead));
 
-    if (hitsWall || hitsSelf) {
+    if ((hitsWall || hitsSelf) && !shieldActive) {
       return {
         ...state,
         direction,
@@ -92,13 +101,23 @@
       nextSnake.pop();
     }
 
+    const eatsPowerUp = state.powerUp && positionsMatch(nextHead, state.powerUp);
     const nextBonusTicks = state.bonusFood ? state.bonusTicks - 1 : state.bonusTicks;
     const bonusExpired = state.bonusFood && nextBonusTicks <= 0;
     const nextFood = positionsMatch(nextHead, state.food)
       ? spawnFood(nextSnake, state.gridSize, random)
       : state.food;
-    const occupied = [...nextSnake, ...(nextFood ? [nextFood] : [])];
+    const occupied = [...nextSnake, ...(nextFood ? [nextFood] : []), ...(state.bonusFood && !eatsBonus ? [state.bonusFood] : [])];
     const shouldSpawnBonus = !eatsBonus && (!state.bonusFood || bonusExpired) && random() < 0.035;
+    const shouldSpawnPower = !state.powerUp && !effectActive && random() < 0.04;
+    let powerUp = state.powerUp;
+    if (shouldSpawnPower) {
+      const position = spawnFood(occupied, state.gridSize, random);
+      powerUp = position ? { ...position, type: null } : null;
+    }
+    const collectedEffect = eatsPowerUp
+      ? ["slow", "shield", "fast"][Math.floor(random() * 3)]
+      : null;
 
     return {
       ...state,
@@ -114,6 +133,11 @@
         : shouldSpawnBonus && !state.bonusFood
           ? 50
           : 0,
+      powerUp: eatsPowerUp ? null : powerUp,
+      powerUpTicks: eatsPowerUp ? 80 : state.powerUp ? Math.max(0, state.powerUpTicks - 1) : 0,
+      effectType: eatsPowerUp ? collectedEffect : effectActive ? state.effectType : null,
+      effectUntil: eatsPowerUp ? Date.now() + 10000 : effectActive ? state.effectUntil : 0,
+      shield: eatsPowerUp && collectedEffect === "shield" || shieldActive,
       score: grows ? state.score + (eatsBonus ? 5 : 1) : state.score,
       status: "running"
     };
