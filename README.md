@@ -1,12 +1,21 @@
-# Classic-Snake-Game
-Made by imfromgalway2 on Codex but gets changed time to time.
-To play my version of snake game, go to releases and download 
-SOURCE CODE (ZIP) and make sure you download the lastest version.
-Once you have it downloaded just launch the ZIP file but make sure
-you have extracted the files into a folder unless you have WINRAR
-you can just open it and run it straight away. Once your in, open 
-"Classic-Snake-Game-1.0" and then "Classic Snake Game" and run
-"run-game.html" that will start the game
-but make sure not to touch other files. 
-For a more detailed README read the README inside the Classic Snake Game Folder
-THANKS FOR PLAYING!
+Snake
+Classic Snake implemented as a dependency-free browser app.
+
+Run
+Open run-game.html in a browser.
+If your browser blocks module loading from a local file, serve the folder with any static server and open the served run-game.html.
+Files
+run-game.html: page shell and controls
+styles.css: minimal game styling
+snake-logic.js: deterministic game rules
+snake-game.js: DOM rendering and input handling
+Manual verification
+Start moving with arrow keys or WASD
+Confirm the snake grows by one after eating food
+Confirm the score increments by one per food
+Confirm wall collision ends the game
+Confirm self-collision ends the game
+Confirm Restart resets the score and snake
+Confirm Pause and Resume both work from the button and the P key
+Confirm on-screen buttons work on small screens
+Made by Tajus, 2026.
