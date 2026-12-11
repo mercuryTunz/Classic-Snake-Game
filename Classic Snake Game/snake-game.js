@@ -78,6 +78,8 @@ function renderBoard(state) {
         cell.classList.add("snake");
       } else if (state.food && state.food.x === x && state.food.y === y) {
         cell.classList.add("food");
+      } else if (state.bonusFood && state.bonusFood.x === x && state.bonusFood.y === y) {
+        cell.classList.add("food", "bonus-food");
       }
 
       board.appendChild(cell);
@@ -247,6 +249,12 @@ function startTimer() {
     if (gameState.score > previousScore) {
       mouthOpenUntil = Date.now() + 220;
       playEatSound();
+      if (gameState.score - previousScore > 1) {
+        board.classList.remove("bonus-celebration");
+        void board.offsetWidth;
+        board.classList.add("bonus-celebration");
+        window.setTimeout(() => board.classList.remove("bonus-celebration"), 650);
+      }
     }
     renderBoard(gameState);
 

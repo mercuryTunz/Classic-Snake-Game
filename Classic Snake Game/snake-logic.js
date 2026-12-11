@@ -35,6 +35,8 @@
       direction: INITIAL_DIRECTION,
       queuedDirection: INITIAL_DIRECTION,
       food: spawnFood(snake, GRID_SIZE, random),
+      bonusFood: null,
+      bonusTicks: 0,
       score: 0,
       status: "idle"
     };
@@ -71,7 +73,8 @@
       nextHead.x >= state.gridSize ||
       nextHead.y >= state.gridSize;
 
-    const grows = positionsMatch(nextHead, state.food);
+    const eatsBonus = state.bonusFood && positionsMatch(nextHead, state.bonusFood);
+    const grows = positionsMatch(nextHead, state.food) || eatsBonus;
     const bodyToCheck = grows ? state.snake : state.snake.slice(0, -1);
     const hitsSelf = bodyToCheck.some((segment) => positionsMatch(segment, nextHead));
 
@@ -89,13 +92,29 @@
       nextSnake.pop();
     }
 
+    const nextBonusTicks = state.bonusFood ? state.bonusTicks - 1 : state.bonusTicks;
+    const bonusExpired = state.bonusFood && nextBonusTicks <= 0;
+    const nextFood = positionsMatch(nextHead, state.food)
+      ? spawnFood(nextSnake, state.gridSize, random)
+      : state.food;
+    const occupied = [...nextSnake, ...(nextFood ? [nextFood] : [])];
+    const shouldSpawnBonus = !eatsBonus && (!state.bonusFood || bonusExpired) && random() < 0.035;
+
     return {
       ...state,
       snake: nextSnake,
       direction,
       queuedDirection: direction,
-      food: grows ? spawnFood(nextSnake, state.gridSize, random) : state.food,
-      score: grows ? state.score + 1 : state.score,
+      food: nextFood,
+      bonusFood: eatsBonus || bonusExpired
+        ? null
+        : state.bonusFood || (shouldSpawnBonus ? spawnFood(occupied, state.gridSize, random) : null),
+      bonusTicks: state.bonusFood && !eatsBonus && !bonusExpired
+        ? nextBonusTicks
+        : shouldSpawnBonus && !state.bonusFood
+          ? 50
+          : 0,
+      score: grows ? state.score + (eatsBonus ? 5 : 1) : state.score,
       status: "running"
     };
   }

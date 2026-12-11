@@ -284,6 +284,25 @@ h1 {
   background: var(--food);
 }
 
+.cell.bonus-food {
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff8c4 0 12%, #ffd84d 28%, #e99718 78%);
+  box-shadow: 0 0 8px rgba(255, 202, 44, 0.8);
+  animation: bonus-bob 0.7s ease-in-out infinite alternate;
+}
+
+.board.bonus-celebration {
+  animation: bonus-celebrate 0.65s ease-out;
+}
+
+@keyframes bonus-bob {
+  to { transform: scale(0.82) rotate(12deg); }
+}
+
+@keyframes bonus-celebrate {
+  35% { filter: brightness(1.35) saturate(1.25); }
+}
+
 .pause-overlay {
   position: absolute;
   inset: 12px;
