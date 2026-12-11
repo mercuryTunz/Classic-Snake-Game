@@ -8,4 +8,5 @@ you can just open it and run it straight away. Once your in, open
 "Classic-Snake-Game-1.0" and then "Classic Snake Game" and run
 "run-game.html" that will start the game
 but make sure not to touch other files. 
+For a more detailed README read the README inside the Classic Snake Game Folder
 THANKS FOR PLAYING!
